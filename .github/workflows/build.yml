@@ -19,6 +19,7 @@ jobs:
           {
             unzip -q ./*.zip -d proj &&
             cd proj/bara-pro-android &&
+            sed -i "/^dependencies {/a\\    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')" app/build.gradle &&
             gradle assembleDebug --no-daemon --console=plain
           } > "$L" 2>&1
           code=$?
