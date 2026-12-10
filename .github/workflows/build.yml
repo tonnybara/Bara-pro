@@ -12,10 +12,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Unzip project
-        run: unzip -q ./*.zip -d proj
       - name: Build
-        run: cd proj/bara-pro-android && gradle assembleDebug --no-daemon
+        run: |
+          set +e
+          L="$GITHUB_WORKSPACE/build.log"
+          {
+            unzip -q ./*.zip -d proj &&
+            cd proj/bara-pro-android &&
+            gradle assembleDebug --no-daemon --console=plain
+          } > "$L" 2>&1
+          code=$?
+          cat "$L" | tail -n 60
+          if [ $code -ne 0 ]; then
+            msg=$( (grep -nE 'error|wrong|FAILURE|Could not|AAPT|license|No such|cannot' "$L" | head -25; echo ----; tail -n 15 "$L") | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=BUILD FAILED::$msg"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: BARA-PRO-apk
